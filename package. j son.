@@ -1,0 +1,12 @@
+{
+  "name": "ar-engineering-whatsapp-bot",
+  "version": "1.0.0",
+  "description": "AR Engineering WhatsApp chatbot",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
