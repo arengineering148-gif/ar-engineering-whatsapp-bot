@@ -1,0 +1,87 @@
+const express = require("express");
+
+const app = express();
+app.use(express.json());
+
+const VERIFY_TOKEN = process.env.VERIFY_TOKEN;
+const ACCESS_TOKEN = process.env.ACCESS_TOKEN;
+const PHONE_NUMBER_ID = process.env.PHONE_NUMBER_ID;
+
+app.get("/", (req, res) => {
+  res.send("AR Engineering WhatsApp Bot is running.");
+});
+
+app.get("/webhook", (req, res) => {
+  const mode = req.query["hub.mode"];
+  const token = req.query["hub.verify_token"];
+  const challenge = req.query["hub.challenge"];
+
+  if (mode === "subscribe" && token === VERIFY_TOKEN) {
+    return res.status(200).send(challenge);
+  }
+
+  res.sendStatus(403);
+});
+
+async function sendMessage(to, message) {
+  await fetch(
+    `https://graph.facebook.com/v23.0/${PHONE_NUMBER_ID}/messages`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${ACCESS_TOKEN}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        to,
+        text: { body: message }
+      })
+    }
+  );
+}
+
+app.post("/webhook", async (req, res) => {
+  res.sendStatus(200);
+
+  try {
+    const value = req.body.entry?.[0]?.changes?.[0]?.value;
+    const messages = value?.messages;
+
+    if (!messages || !messages.length) return;
+
+    const message = messages[0];
+    const from = message.from;
+    const text = message.text?.body?.trim().toLowerCase();
+
+    if (text === "hi" || text === "hello" || text === "menu") {
+      await sendMessage(
+        from,
+        "Welcome to AR Engineering!\n\nWe provide RO plant supply, installation and maintenance.\n\nReply with a number:\n1. Plant Installation\n2. Maintenance\n3. RO Parts & Accessories\n4. Technical Support"
+      );
+    } else if (text === "1") {
+      await sendMessage(
+        from,
+        "Please select your required plant capacity:\n\n1. 1,500 GPD\n2. 5,000 GPD\n3. 10,000 GPD\n4. 25,000 GPD\n5. 50,000 GPD\n6. 100,000 GPD\n7. 300,000 GPD\n\nReply with the number."
+      );
+    } else if (text === "2") {
+      await sendMessage(from, "Please describe your RO plant maintenance requirement.");
+    } else if (text === "3") {
+      await sendMessage(from, "Which RO parts or accessories do you need?");
+    } else if (text === "4") {
+      await sendMessage(from, "Please describe your technical issue.");
+    } else {
+      await sendMessage(
+        from,
+        "Thank you for contacting AR Engineering. Please type MENU to see our services."
+      );
+    }
+  } catch (error) {
+    console.error("Message processing error:", error);
+  }
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
